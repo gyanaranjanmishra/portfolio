@@ -62,7 +62,7 @@ export default function ProjectsPage() {
                         width={s.width}
                         height={s.height}
                         sizes="(min-width: 640px) 33vw, 100vw"
-                        className="w-full aspect-[16/10] object-cover object-top rounded-lg border border-gray-800 hover:border-emerald-600 transition-colors"
+                        className="w-full aspect-[16/10] object-cover object-left-top rounded-lg border border-gray-800 hover:border-emerald-600 transition-colors"
                       />
                     </a>
                     <figcaption className="text-xs text-gray-400">{s.caption}</figcaption>
