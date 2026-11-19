@@ -456,6 +456,7 @@ export const selfLearningProjects = [
       "Posting guard strips hidden text and flags prompt-injection attempts aimed at AI screeners",
       "Roles with their own search keywords, PDF/Word resume upload, and a Learning Radar of skill gaps",
       "87 unit tests and GitHub Actions CI; no hosted copy, so no API key is ever exposed",
+      "Open source under the MIT license: free to use, change and share",
     ],
     architecture: [
       { step: "Scrape", detail: "Adzuna, Remotive, Arbeitnow, The Muse, company boards" },
