@@ -444,6 +444,51 @@ export const aiPapers = [
 
 export const selfLearningProjects = [
   {
+    title: "AI Job Search Tracker",
+    subtitle: "Local-first job pipeline with Claude fit scoring, company research and reviewed cover letters",
+    description:
+      "A Next.js app that runs on your own machine and manages a whole job search. It scrapes postings from several job boards, removes duplicates, and scores each job against your resume on a five-part rubric that Claude fills in and the code turns into a weighted score. For the jobs you pick, a research agent searches the web for the employer and reviews fit, and a drafter, reviewer and reviser write a cover letter that only claims what your resume supports. It runs in a demo mode with fictional data and no API key, so anyone can try it.",
+    highlights: [
+      "Five-dimension fit rubric (skills, experience, seniority, location, goals) with your own weights and deal-breakers",
+      "Two-stage scoring: cheap triage on every job, deep keyword analysis on your top K, run in parallel",
+      "Company research agent using Claude's web search and fetch tools, with linked sources",
+      "Cover letters go through a drafter, an independent reviewer and a reviser that removes unsupported claims",
+      "Posting guard strips hidden text and flags prompt-injection attempts aimed at AI screeners",
+      "Roles with their own search keywords, PDF/Word resume upload, and a Learning Radar of skill gaps",
+      "87 unit tests and GitHub Actions CI; no hosted copy, so no API key is ever exposed",
+    ],
+    architecture: [
+      { step: "Scrape", detail: "Adzuna, Remotive, Arbeitnow, The Muse, company boards" },
+      { step: "Dedupe", detail: "Canonical job keys merge re-listings across sources" },
+      { step: "Triage", detail: "Rubric scores for every job, schema-checked output" },
+      { step: "Analyze", detail: "Matched and missing keywords, tailored summary" },
+      { step: "Research", detail: "Web search agent on the employer, then a fit review" },
+      { step: "Write", detail: "Draft, independent review, revise" },
+    ],
+    stack: ["Next.js", "TypeScript", "React", "Claude API", "Anthropic SDK", "Zod", "Vitest", "GitHub Actions", "cheerio", "pdfkit"],
+    stats: [
+      { label: "Fit Dimensions", value: "5" },
+      { label: "Job Sources", value: "5+" },
+      { label: "Unit Tests", value: "87" },
+      { label: "Key Needed for Demo", value: "None" },
+    ],
+    screenshots: [
+      { src: "/projects/job-tracker/pipeline.png", alt: "Job pipeline with fit scores", caption: "Pipeline: every job scored and tagged by role and region", width: 2880, height: 1800 },
+      { src: "/projects/job-tracker/fit-breakdown.png", alt: "Fit breakdown for one job", caption: "Fit breakdown: five rated dimensions with reasons", width: 2192, height: 1144 },
+      { src: "/projects/job-tracker/learning.png", alt: "Learning Radar of skill gaps", caption: "Learning Radar: skills missing most often across postings", width: 2880, height: 1800 },
+    ],
+    usage: [
+      { text: "Install Node.js 18 or newer, then clone the repository:", code: "git clone https://github.com/gyanaranjanmishra/job-tracker.git\ncd job-tracker" },
+      { text: "Install and start it. With no API key it opens in demo mode at http://localhost:3000 with fictional jobs and a sample resume:", code: "npm install\nnpm run dev" },
+      { text: "To use Claude for real, copy the example settings file and add your own Anthropic API key (Adzuna keys for job scraping are optional and free). On Windows, use copy instead of cp:", code: "cp .env.example .env.local" },
+      { text: "Upload your resume (PDF, Word or text), set your fit preferences, add roles with search keywords, then click Scrape Now, Triage All and Run Full Analysis. Use Research company and the Cover Letter tab on the jobs you want to apply to." },
+    ],
+    notebook: "https://github.com/gyanaranjanmishra/job-tracker",
+    linkLabel: "View on GitHub",
+    status: "Complete",
+    category: "Generative AI / Agents",
+  },
+  {
     title: "Game of Thrones RAG Q&A System",
     subtitle: "Retrieval-Augmented Generation over A Song of Ice and Fire",
     description:

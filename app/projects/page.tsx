@@ -1,3 +1,4 @@
+import Image from "next/image";
 import TrafficLogger from "@/components/TrafficLogger";
 import { selfLearningProjects } from "@/lib/config";
 
@@ -42,12 +43,33 @@ export default function ProjectsPage() {
                     rel="noopener noreferrer"
                     className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-sm text-gray-300 hover:text-white rounded-lg transition-colors whitespace-nowrap"
                   >
-                    View Notebook
+                    {project.linkLabel ?? "View Notebook"}
                   </a>
                 )}
               </div>
               <p className="text-gray-300 text-sm leading-relaxed mt-4">{project.description}</p>
             </div>
+
+            {/* Screenshots (optional) */}
+            {project.screenshots && (
+              <div className="p-6 border-b border-gray-800 grid gap-4 sm:grid-cols-3">
+                {project.screenshots.map((s) => (
+                  <figure key={s.src} className="space-y-2">
+                    <a href={s.src} target="_blank" rel="noopener noreferrer" title="Open full size">
+                      <Image
+                        src={s.src}
+                        alt={s.alt}
+                        width={s.width}
+                        height={s.height}
+                        sizes="(min-width: 640px) 33vw, 100vw"
+                        className="w-full aspect-[16/10] object-cover object-top rounded-lg border border-gray-800 hover:border-emerald-600 transition-colors"
+                      />
+                    </a>
+                    <figcaption className="text-xs text-gray-400">{s.caption}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
 
             {/* Stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-gray-800">
@@ -101,6 +123,30 @@ export default function ProjectsPage() {
                 </span>
               ))}
             </div>
+
+            {/* Try it yourself (optional) */}
+            {project.usage && (
+              <div className="p-6 border-t border-gray-800">
+                <h3 className="text-sm font-semibold text-white mb-4">Try It Yourself</h3>
+                <ol className="space-y-4">
+                  {project.usage.map((u, idx) => (
+                    <li key={idx} className="flex gap-3">
+                      <span className="w-5 h-5 shrink-0 rounded-full bg-emerald-500/20 border border-emerald-600 text-emerald-300 text-xs flex items-center justify-center font-bold">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <p className="text-xs text-gray-300 leading-relaxed">{u.text}</p>
+                        {u.code && (
+                          <pre className="text-xs text-emerald-300 bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 overflow-x-auto">
+                            <code>{u.code}</code>
+                          </pre>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
         ))}
       </div>
