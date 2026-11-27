@@ -444,6 +444,44 @@ export const aiPapers = [
 
 export const selfLearningProjects = [
   {
+    title: "Materials-Science QA Chatbot",
+    subtitle: "Local RAG over 50 electrical-steel research papers, with cited answers and an honest eval",
+    description:
+      "A question-answering system over 50 research papers on electrical steels that runs entirely on a laptop: a 9-billion-parameter model served by Ollama on an 8 GB GPU, with no cloud API. A LangGraph pipeline routes each question, retrieves excerpts with hybrid keyword and embedding search, and makes the model answer in a fixed JSON format that names the excerpts it used. Answers that cite nothing, or cite excerpts that don't exist, are sent back once for a retry. Every change was measured on two hand-written question sets, one worded like the papers and one reworded the way a user would ask, and the experiments that made things worse are documented next to the ones that worked.",
+    highlights: [
+      "Hybrid retrieval: hand-written BM25 plus embedding search, merged with reciprocal rank fusion (31/42 to 40/42 over embeddings alone)",
+      "Structured output with validation: answers must cite real excerpts, with one retry and a graceful fallback",
+      "Context budget guard keeps every prompt inside the 8K-token window instead of letting Ollama truncate silently",
+      "One context size for every model call cut median latency from 164 s to about 8 s",
+      "Router at temperature 0 with a corpus-word guard: 78/78 questions routed correctly",
+      "Every query logged with retrieved chunks, each validation attempt and per-step timings",
+      "Negative results kept: a reranker, a looser prompt and a lay-term glossary were tested and rejected",
+    ],
+    architecture: [
+      { step: "Parse", detail: "pymupdf4llm to Markdown, ~375-word chunks by section" },
+      { step: "Route", detail: "Paper question or question about the corpus" },
+      { step: "Retrieve", detail: "BM25 + MiniLM embeddings, fused, top 8" },
+      { step: "Generate", detail: "qwen3.5 9B via Ollama, JSON answer with sources" },
+      { step: "Validate", detail: "Real, non-empty citations; one retry, then fallback" },
+    ],
+    stack: ["Python", "LangGraph", "Ollama", "ChromaDB", "Sentence Transformers", "BM25", "Pydantic", "PyMuPDF", "MCP"],
+    stats: [
+      { label: "Papers Indexed", value: "50" },
+      { label: "Source-Worded Qs", value: "90%" },
+      { label: "Reworded Qs", value: "67%" },
+      { label: "Cloud API Calls", value: "None" },
+    ],
+    usage: [
+      { text: "Install Python 3.13 and Ollama, pull the model, and clone the repository:", code: "ollama pull qwen3.5:9b\ngit clone https://github.com/gyanaranjanmishra/mat-sci-qa-chatbot.git\ncd mat-sci-qa-chatbot" },
+      { text: "Create a virtual environment and install the pinned dependencies:", code: "python3.13 -m venv .venv\n.venv/bin/pip install -r requirements.txt" },
+      { text: "The papers aren't included (they're copyrighted). Point the indexing notebook at your own folder of PDFs and run it to build the search index, then ask a question:", code: ".venv/bin/python scripts/cli.py \"What causes core loss in non-oriented electrical steel?\"" },
+    ],
+    notebook: "https://github.com/gyanaranjanmishra/mat-sci-qa-chatbot",
+    linkLabel: "View on GitHub",
+    status: "Complete",
+    category: "Generative AI / RAG",
+  },
+  {
     title: "AI Job Search Tracker",
     subtitle: "Local-first job pipeline with Claude fit scoring, company research and reviewed cover letters",
     description:
@@ -488,6 +526,43 @@ export const selfLearningProjects = [
     linkLabel: "View on GitHub",
     status: "Complete",
     category: "Generative AI / Agents",
+  },
+  {
+    title: "ReefBerry",
+    subtitle: "Reef aquarium controller for Raspberry Pi: smart-plug automation, water chemistry and dosing",
+    description:
+      "A self-hosted dashboard that runs on a Raspberry Pi and controls a reef aquarium's equipment through Kasa and Tapo smart plugs, with no cloud account. It runs feed and water-change modes, keeps the skimmer and top-off off whenever the return pump is off, and alerts by email or phone push when equipment stays off. It also tracks water parameters against target ranges, imports ICP lab reports, and works out element doses for the tank's volume. The power strips keep their state if the Pi stops, and on restart it finishes any steps that came due and never switches on an outlet nobody asked for.",
+    highlights: [
+      "Return pump rule: skimmer and ATO follow the return pump, but anything you switched off yourself stays off",
+      "Feed and water-change modes with staggered, configurable restarts",
+      "Off alerts by email or ntfy push after an outlet is off or unreachable for an hour",
+      "Parameter charts (alkalinity, calcium, magnesium, nitrate, phosphate) with target bands and typo guards",
+      "ICP report import (CSV or PDF) with per-element history and dose suggestions",
+      "Simulation mode with pretend plugs, so it can be tried without real equipment",
+      "One-command installer for Raspberry Pi OS; open source under the MIT license",
+    ],
+    architecture: [
+      { step: "Devices", detail: "python-kasa discovers and switches smart plugs" },
+      { step: "Rules", detail: "Return pump, feed and water-change automations" },
+      { step: "Store", detail: "SQLite for settings, devices and history" },
+      { step: "Alerts", detail: "Email or ntfy push" },
+      { step: "Dashboard", detail: "FastAPI + Jinja web UI on the home network" },
+    ],
+    stack: ["Python", "FastAPI", "Jinja2", "SQLite", "python-kasa", "pypdf", "pytest", "Raspberry Pi"],
+    stats: [
+      { label: "Runs On", value: "Raspberry Pi" },
+      { label: "Cloud Account", value: "None" },
+      { label: "Automations", value: "4" },
+      { label: "License", value: "MIT" },
+    ],
+    usage: [
+      { text: "On a Raspberry Pi running Raspberry Pi OS Bookworm or newer, on the same network as your smart plugs:", code: "sudo apt install -y git\ngit clone https://github.com/gyanaranjanmishra/ReefBerry.git\ncd ReefBerry\nsudo ./install.sh" },
+      { text: "The installer asks you to create a login. Then open http://raspberrypi.local (or your Pi's name) and follow the setup wizard. To try it without real equipment, start it with REEFBERRY_SIMULATE=1." },
+    ],
+    notebook: "https://github.com/gyanaranjanmishra/ReefBerry",
+    linkLabel: "View on GitHub",
+    status: "In Progress",
+    category: "IoT / Full-Stack",
   },
   {
     title: "Game of Thrones RAG Q&A System",

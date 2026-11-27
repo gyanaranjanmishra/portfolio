@@ -2,70 +2,106 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { supabaseAdmin } from "@/lib/supabase";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+// Summarizing a 10+ MB PDF can take longer than a short default function timeout.
+export const maxDuration = 60;
+
+// Anthropic rejects requests over 32 MB, and base64 makes the PDF ~4/3 larger, so raw
+// PDFs above ~23 MB can never be sent. Stop before downloading/encoding those.
+const MAX_PDF_BYTES = 23 * 1024 * 1024;
 
 function extractDriveId(driveLink: string): string | null {
   const match = driveLink.match(/\/d\/([a-zA-Z0-9_-]{25,})/);
   return match ? match[1] : null;
 }
 
-export async function POST(req: NextRequest) {
-  const { driveLink, title } = await req.json();
+function fail(error: string, status: number, detail?: unknown) {
+  if (detail) console.error(`[summarize] ${error}:`, detail);
+  return NextResponse.json({ error }, { status });
+}
 
+export async function POST(req: NextRequest) {
+  let driveLink: string | undefined;
+  let title: string | undefined;
+  try {
+    ({ driveLink, title } = await req.json());
+  } catch {
+    return fail("Invalid request body", 400);
+  }
   if (!driveLink || !title) {
-    return NextResponse.json({ error: "Missing driveLink or title" }, { status: 400 });
+    return fail("Missing driveLink or title", 400);
   }
 
-  // Check cache first
+  // Check cache first (works even if the Anthropic key is missing)
   const { data: cached } = await supabaseAdmin
     .from("summary_cache")
     .select("summary")
     .eq("drive_link", driveLink)
-    .single();
+    .maybeSingle();
 
   if (cached?.summary) {
     return NextResponse.json({ summary: cached.summary, cached: true });
   }
 
+  // Previously `new Anthropic()` ran at module load; with no key in the Production
+  // environment every request crashed with an empty 500 and the page showed
+  // "Failed to generate summary." Check explicitly and say what's wrong.
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return fail("Summaries are temporarily unavailable.", 503, "ANTHROPIC_API_KEY is not set");
+  }
+
   const fileId = extractDriveId(driveLink);
   if (!fileId) {
-    return NextResponse.json({ error: "Invalid Google Drive link" }, { status: 400 });
+    return fail("Invalid Google Drive link", 400);
   }
 
-  // Fetch PDF from Google Drive
-  const downloadUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
-  const response = await fetch(downloadUrl);
+  try {
+    const response = await fetch(`https://drive.google.com/uc?export=download&id=${fileId}`);
+    if (!response.ok) {
+      return fail("Could not fetch the PDF from Google Drive.", 502, response.status);
+    }
+    const size = Number(response.headers.get("content-length") || 0);
+    if (size > MAX_PDF_BYTES) {
+      return fail("This PDF is too large to summarize automatically. Please open the full paper.", 413, size);
+    }
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.length > MAX_PDF_BYTES) {
+      return fail("This PDF is too large to summarize automatically. Please open the full paper.", 413, buffer.length);
+    }
+    if (buffer.subarray(0, 5).toString() !== "%PDF-") {
+      // Drive serves an HTML page instead of the file when sharing is off
+      return fail("Could not fetch the PDF from Google Drive.", 502, "response was not a PDF");
+    }
 
-  if (!response.ok) {
-    return NextResponse.json({ error: "Failed to fetch PDF from Google Drive" }, { status: 502 });
+    const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    const message = await anthropic.messages.create({
+      model: "claude-haiku-4-5-20251001",
+      max_tokens: 512,
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "document",
+              source: { type: "base64", media_type: "application/pdf", data: buffer.toString("base64") },
+            },
+            {
+              type: "text",
+              text: `Provide a concise 3-5 sentence summary of this document titled "${title}". Focus on the objective, methodology, and key findings.`,
+            },
+          ],
+        },
+      ],
+    });
+
+    const block = message.content.find((b) => b.type === "text");
+    const summary = block && block.type === "text" ? block.text : "";
+    if (!summary) {
+      return fail("The summary came back empty. Please try again.", 502, message.stop_reason);
+    }
+
+    await supabaseAdmin.from("summary_cache").insert({ drive_link: driveLink, summary });
+    return NextResponse.json({ summary, cached: false });
+  } catch (err) {
+    return fail("Could not generate a summary right now. Please try again later.", 500, err);
   }
-
-  const arrayBuffer = await response.arrayBuffer();
-  const base64 = Buffer.from(arrayBuffer).toString("base64");
-
-  const message = await anthropic.messages.create({
-    model: "claude-haiku-4-5-20251001",
-    max_tokens: 512,
-    messages: [
-      {
-        role: "user",
-        content: [
-          {
-            type: "document",
-            source: { type: "base64", media_type: "application/pdf", data: base64 },
-          },
-          {
-            type: "text",
-            text: `Provide a concise 3-5 sentence summary of this document titled "${title}". Focus on the objective, methodology, and key findings.`,
-          },
-        ],
-      },
-    ],
-  });
-
-  const summary = (message.content[0] as { type: string; text: string }).text;
-
-  await supabaseAdmin.from("summary_cache").insert({ drive_link: driveLink, summary });
-
-  return NextResponse.json({ summary, cached: false });
 }
