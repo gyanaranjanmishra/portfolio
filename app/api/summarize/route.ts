@@ -14,6 +14,15 @@ function extractDriveId(driveLink: string): string | null {
   return match ? match[1] : null;
 }
 
+// The page shows summaries as plain text, but Haiku often opens with a Markdown heading
+// ("# Summary") and bolds phrases. Strip that here so cached summaries are cleaned too.
+function cleanSummary(text: string): string {
+  return text
+    .replace(/^\s*#{1,6}\s+.*\n+/, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .trim();
+}
+
 function fail(error: string, status: number, detail?: unknown) {
   if (detail) console.error(`[summarize] ${error}:`, detail);
   return NextResponse.json({ error }, { status });
@@ -39,7 +48,7 @@ export async function POST(req: NextRequest) {
     .maybeSingle();
 
   if (cached?.summary) {
-    return NextResponse.json({ summary: cached.summary, cached: true });
+    return NextResponse.json({ summary: cleanSummary(cached.summary), cached: true });
   }
 
   // Previously `new Anthropic()` ran at module load; with no key in the Production
@@ -86,7 +95,7 @@ export async function POST(req: NextRequest) {
             },
             {
               type: "text",
-              text: `Provide a concise 3-5 sentence summary of this document titled "${title}". Focus on the objective, methodology, and key findings.`,
+              text: `Provide a concise 3-5 sentence summary of this document titled "${title}". Focus on the objective, methodology, and key findings. Write plain prose: no heading, no Markdown formatting.`,
             },
           ],
         },
@@ -94,7 +103,7 @@ export async function POST(req: NextRequest) {
     });
 
     const block = message.content.find((b) => b.type === "text");
-    const summary = block && block.type === "text" ? block.text : "";
+    const summary = cleanSummary(block && block.type === "text" ? block.text : "");
     if (!summary) {
       return fail("The summary came back empty. Please try again.", 502, message.stop_reason);
     }
